@@ -1,0 +1,11 @@
+out/
+*.class
+*.docx
+sources.txt
+data/state.json
+data/state.json.tmp
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LTM Judge Server - Hệ thống chấm bài Lập trình mạng</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn-secondary sidebar-toggle" id="btnSidebarToggle" type="button">Danh sách bài</button>
+      <span class="brand">LTM Judge Server</span>
+      <span class="badge-muted" id="totalCount">128 bài tập</span>
+      <span class="badge-strict">STRICT &middot; 3 vòng</span>
+      <button class="btn-primary" id="btnStartExam" type="button">Tạo đề 60 phút (5 câu)</button>
+    </div>
+    <div class="topbar-right">
+      <div class="student-box">
+        <label for="serverIpSelect">Exam IP</label>
+        <select id="serverIpSelect"></select>
+      </div>
+      <div class="student-box">
+        <label for="studentCodeInput">MSV</label>
+        <input id="studentCodeInput" type="text" value="B21DCCN001" placeholder="B21DCCN001" />
+        <button class="copy-btn" id="btnSaveSession" type="button">Áp dụng</button>
+      </div>
+      <div class="status-pill" id="sseStatus">
+        <span class="dot"></span>
+        <span id="sseStatusText">Đang kết nối...</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="exam-bar hidden" id="examBar">
+    <div class="exam-bar-left">
+      <span class="exam-label">CHẾ ĐỘ THI THỬ (60 PHÚT &middot; 5 CÂU)</span>
+      <span class="exam-score" id="examScore">Đạt: 0/5 AC</span>
+      <span class="exam-status-text" id="examStatusText"></span>
+    </div>
+    <div class="exam-bar-right">
+      <div class="exam-timer" id="examTimer">60:00</div>
+      <button class="btn-secondary" id="btnNewExam">Tạo đề mới</button>
+      <button class="btn-secondary" id="btnFinishExam">Nộp bài / Kết thúc</button>
+      <button class="btn-secondary" id="btnExitExam">Thoát chế độ thi</button>
+    </div>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-mobile-head">
+        <span>Danh sách bài tập</span>
+        <button class="copy-btn" id="btnSidebarClose" type="button">Đóng</button>
+      </div>
+      <div class="sidebar-controls">
+        <input id="searchInput" type="text" placeholder="Tìm theo tên bài, qCode..." />
+        <div class="filter-tabs" id="protocolTabs">
+          <button class="tab active" data-proto="ALL">Tất cả</button>
+          <button class="tab" data-proto="TCP">TCP</button>
+          <button class="tab" data-proto="UDP">UDP</button>
+          <button class="tab" data-proto="RMI">RMI</button>
+          <button class="tab" data-proto="WS">WS</button>
+        </div>
+      </div>
+      <div class="problem-list" id="problemList"></div>
+    </aside>
+
+    <main class="content">
+      <section class="card problem-card" id="problemCard">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-heading">Nội dung</h2>
+            <span class="category-tag" id="pCategory">-</span>
+          </div>
+          <div class="meta-pills">
+            <div class="meta-pill">
+              <span class="meta-label">Mã câu hỏi</span>
+              <code class="meta-value" id="pQCode">-</code>
+              <button class="copy-btn" data-copy="pQCode" title="Sao chép mã câu hỏi">Copy</button>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">Exam Server</span>
+              <code class="meta-value" id="pHost">127.0.0.1</code>
+              <button class="copy-btn" data-copy="pHost" title="Sao chép địa chỉ server">Copy</button>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">Cổng / Endpoint</span>
+              <code class="meta-value" id="pEndpoint">-</code>
+              <button class="copy-btn" data-copy="pEndpoint" title="Sao chép endpoint">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="problem-title-bar">
+          <h3 id="pTitle">Chọn một bài tập ở danh sách bên trái</h3>
+        </div>
+
+        <div class="problem-body" id="pDescription"></div>
+
+        <div class="helper-bar">
+          <button class="btn-secondary" id="btnToggleGuide">Code mẫu kết nối từ IDE</button>
+          <button class="btn-secondary hidden" id="btnToggleModel">Mã nguồn Model / Interface (Java)</button>
+        </div>
+
+        <div class="code-drawer hidden" id="guideDrawer">
+          <div class="drawer-header">
+            <span>Mẫu kết nối nhanh (Java Client)</span>
+            <button class="copy-btn" data-copy="guideCode">Copy code</button>
+          </div>
+          <pre><code id="guideCode"></code></pre>
+        </div>
+
+        <div class="code-drawer hidden" id="modelDrawer">
+          <div class="drawer-header">
+            <span>Mã nguồn lớp đối tượng / giao diện (Copy vào đúng package trong IDE)</span>
+            <button class="copy-btn" data-copy="modelCode">Copy code</button>
+          </div>
+          <pre><code id="modelCode"></code></pre>
+        </div>
+      </section>
+
+      <section class="card submissions-card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-heading">Kết quả chấm bài trực tiếp</h2>
+            <span class="badge-muted" id="subCount">0 lượt</span>
+          </div>
+          <div class="sub-actions">
+            <div class="view-switch">
+              <button class="tab active" id="btnViewGrouped" type="button">Gộp theo bài</button>
+              <button class="tab" id="btnViewFlat" type="button">Từng lượt</button>
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" id="filterMyStudent" checked />
+              <span>Chỉ hiện MSV của tôi</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="filterCurrentProblem" />
+              <span>Chỉ hiện bài đang chọn</span>
+            </label>
+            <button class="btn-secondary" id="btnClearLogs" type="button">Xóa lịch sử</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="sub-table">
+            <thead id="submissionsHead">
+              <tr>
+                <th>Thời gian</th>
+                <th>Mã SV</th>
+                <th>Bài tập (qCode)</th>
+                <th>Giao thức</th>
+                <th>Kết quả &amp; 3 vòng</th>
+                <th>Số lượt</th>
+                <th>Chi tiết</th>
+              </tr>
+            </thead>
+            <tbody id="submissionsBody">
+              <tr>
+                <td colspan="7" class="empty-row">Chưa có lượt nộp bài nào. Hãy chạy chương trình Client từ IDE cá nhân để kết nối tới Server.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Đã sao chép</div>
+  <script src="/app.js"></script>
+</body>
+</html>
